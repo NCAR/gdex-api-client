@@ -15,7 +15,7 @@ gdex_client.py -get_control_file_template <dsnnn.n>
 gdex_client.py -help
 ```
 """
-__version__ = '2.0.0'
+__version__ = '2.0.9'
 __author__ = 'Doug Schuster (schuster@ucar.edu), Riley Conroy (rpconroy@ucar.edu)'
 
 import argparse
