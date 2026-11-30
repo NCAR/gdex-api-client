@@ -15,6 +15,6 @@ readme = "docs/README.md"
 license = "MIT"
 keywords = ["API", "Geoscience", "GDEX"]
 [project.urls]
-Homepage = "https://gdex.ucar/edu"
+Homepage = "https://gdex.ucar.edu"
 [project.scripts]
 gdex_client = "gdex_api_client.gdex_client:main"

@@ -18,15 +18,13 @@ gdex_client.py -help
 __version__ = '2.0.0'
 __author__ = 'Doug Schuster (schuster@ucar.edu), Riley Conroy (rpconroy@ucar.edu)'
 
-import sys
-import os
-import requests
-import getpass
-import json
 import argparse
-import codecs
-import pdb
+import json
+import os
 import re
+import sys
+
+import requests
 
 
 BASE_URL = 'https://gdex.ucar.edu/api/'
@@ -49,7 +47,7 @@ def query(args=None):
 
     Example:
         ```
-        >>> query(['-get_status', '123456'])
+        >>> query(['-get_status', '1234567'])
 
         >>> query(['-get_metadata', 'd083002'])
         ```
@@ -111,18 +109,18 @@ def read_control_file(control_file):
     Returns:
         (dict) python dict representing control file.
     """
-    control_params = {}
     if os.path.exists(control_file):
-        myfile = open(control_file, 'r')
+        with open(control_file, 'r') as fh:
+            lines = fh.read().splitlines()
     else:
-        myfile = control_file.split('\n')
+        lines = control_file.split('\n')
 
-    for line in myfile:
+    control_params = {}
+    for line in lines:
         line = line.strip()
         if line.startswith('#') or line == "":
             continue
-        li = line.rstrip()
-        (key, value) = li.split('=', 2)
+        key, value = line.split('=', 1)
         control_params[key] = value
 
     # Handle empty params
@@ -130,10 +128,6 @@ def read_control_file(control_file):
         all_params = get_all_params(control_params['dataset'])
         control_params['param'] = '/'.join(all_params)
 
-    try:
-        myfile.close()
-    except:
-        pass
     return control_params
 
 def get_parser():
@@ -179,7 +173,7 @@ def get_parser():
             const='ALL',
             metavar='<Request Index>',
             required=False,
-            help="Get a summary of the given dataset.")
+            help="Get the status of a request (all open requests if omitted).")
     group.add_argument('-download', '-d',
             type=str,
             required=False,
@@ -221,7 +215,7 @@ def check_status(ret, token_file=DEFAULT_AUTH_FILE):
     """
     if ret.status_code == 401: # Not Authorized
         print(ret.content)
-        exit(1)
+        sys.exit(1)
 
 def check_file_status(filepath, filesize):
     """Prints file download status as percent of file complete.
@@ -240,7 +234,7 @@ def check_file_status(filepath, filesize):
     sys.stdout.write('%.3f %s' % (percent_complete, '% Completed'))
     sys.stdout.flush()
 
-def download_files(filelist, out_dir='./', cookie_file=None):
+def download_files(filelist, out_dir='./'):
     """Download files in a list.
 
     Args:
@@ -252,7 +246,7 @@ def download_files(filelist, out_dir='./', cookie_file=None):
     """
     for _file in filelist:
         file_base = os.path.basename(_file)
-        out_file = out_dir + file_base
+        out_file = os.path.join(out_dir, file_base)
         print('Downloading',file_base)
         header = requests.head(_file, allow_redirects=True, stream=True)
         filesize = int(header.headers['Content-Length'])
@@ -283,6 +277,22 @@ def get_authentication(token_file=DEFAULT_AUTH_FILE):
     else:
         return get_userinfo()
 
+def _api_request(endpoint, method='get', **kwargs):
+    """Send an authenticated request to the API and return the decoded JSON.
+
+    Args:
+        endpoint (str): Path appended to BASE_URL, e.g. 'summary/d083002'.
+        method (str): HTTP method. Defaults to 'get'.
+        **kwargs: Passed through to requests.request (e.g. json=...).
+
+    Returns:
+        dict: JSON decoded result of the query.
+    """
+    url = encode_url(BASE_URL + endpoint, get_authentication())
+    ret = requests.request(method, url, **kwargs)
+    check_status(ret)
+    return ret.json()
+
 
 def get_summary(ds):
     """Returns summary of dataset.
@@ -293,14 +303,7 @@ def get_summary(ds):
     Returns:
         dict: JSON decoded result of the query.
     """
-    url = BASE_URL + 'summary/'
-    url += ds
-
-    token = get_authentication()
-    ret = requests.get(encode_url(url,token))
-
-    check_status(ret)
-    return ret.json()
+    return _api_request('summary/' + ds)
 
 def get_metadata(ds):
     """Return metadata of dataset.
@@ -311,14 +314,7 @@ def get_metadata(ds):
     Returns:
         dict: JSON decoded result of the query.
     """
-    url = BASE_URL + 'metadata/'
-    url += ds
-
-    token = get_authentication()
-    ret = requests.get(encode_url(url,token))
-
-    check_status(ret)
-    return ret.json()
+    return _api_request('metadata/' + ds)
 
 def get_all_params(ds):
     """Return set of parameters for a dataset.
@@ -346,14 +342,7 @@ def get_param_summary(ds):
     Returns:
         dict: JSON decoded result of the query.
     """
-    url = BASE_URL + 'paramsummary/'
-    url += ds
-
-    token = get_authentication()
-    ret = requests.get(encode_url(url,token))
-
-    check_status(ret)
-    return ret.json()
+    return _api_request('paramsummary/' + ds)
 
 
 def submit_json(json_file):
@@ -373,13 +362,7 @@ def submit_json(json_file):
         assert type(json_file) is dict
         control_dict = json_file
 
-    url = BASE_URL + 'submit/'
-
-    token = get_authentication()
-    ret = requests.post(encode_url(url,token), json=control_dict)
-
-    check_status(ret)
-    return ret.json()
+    return _api_request('submit/', method='post', json=control_dict)
 
 def submit(control_file_name):
     """Submit a GDEX subset or format conversion request.
@@ -400,84 +383,56 @@ def get_status(request_idx=None):
     If request_ix not provided, get all open requests
 
     Args:
-        request_idx (str, Optional): Request Index, typcally a 6-digit integer.
+        request_idx (str, Optional): Request Index, typcally a 7-digit integer.
 
     Returns:
         dict: JSON decoded result of the query.
     """
     if request_idx is None:
         request_idx = 'ALL'
-    url = BASE_URL + 'status/'
-    url += str(request_idx)
-
-
-    token = get_authentication()
-    ret = requests.get(encode_url(url,token))
-
-    check_status(ret)
-    return ret.json()
+    return _api_request('status/' + str(request_idx))
 
 def get_filelist(request_idx):
     """Gets filelist for request
 
     Args:
-        request_idx (str): Request Index, typically a 6-digit integer.
+        request_idx (str): Request Index, typically a 7-digit integer.
 
     Returns:
         dict: JSON decoded result of the query.
     """
-    url = BASE_URL + 'get_req_files/'
-    url += str(request_idx)
-
-    token = get_authentication()
-    ret = requests.get(encode_url(url,token))
-
-    check_status(ret)
-
-    return ret.json()
+    return _api_request('get_req_files/' + str(request_idx))
 
 
 def download(request_idx, out_dir='./'):
     """Download files given request Index
 
     Args:
-        request_idx (str): Request Index, typically a 6-digit integer.
+        request_idx (str): Request Index, typically a 7-digit integer.
+        out_dir (str): Directory to put downloaded files.
 
     Returns:
-        None
+        dict: JSON decoded filelist result of the query.
     """
     ret = get_filelist(request_idx)
     if len(ret['data']) == 0:
         return ret
 
-    filelist = ret['data']['web_files']
-
-    token = get_authentication()
-
-    web_files = list(map(lambda x: x['web_path'], filelist))
-
     # Only download unique files.
-    download_files(set(web_files), out_dir)
+    web_files = {f['web_path'] for f in ret['data']['web_files']}
+    download_files(web_files, out_dir)
     return ret
 
 def globus_download(request_idx):
     """Begin a globus transfer.
 
     Args:
-        request_ix (str): Request Index, typically a 6-digit integer.
+        request_ix (str): Request Index, typically a 7-digit integer.
 
     Returns:
         dict: JSON decoded result of the query.
     """
-    url = BASE_URL + 'request/'
-    url += request_idx
-    url += '-globus_download'
-
-    token = get_authentication()
-    ret = requests.get(encode_url(url,token))
-
-    check_status(ret)
-    return ret.json()
+    return _api_request('request/' + str(request_idx) + '-globus_download')
 
 def get_control_file_template(ds):
     """Write a control file for use in subset requests.
@@ -488,14 +443,7 @@ def get_control_file_template(ds):
     Returns:
         dict: JSON decoded result of the query.
     """
-    url = BASE_URL + 'control_file_template/'
-    url += ds
-
-    token = get_authentication()
-    ret = requests.get(encode_url(url,token))
-
-    check_status(ret)
-    return ret.json()
+    return _api_request('control_file_template/' + ds)
 
 def write_control_file_template(ds, write_location='./'):
     """Write a control file for use in subset requests.
@@ -512,34 +460,25 @@ def write_control_file_template(ds, write_location='./'):
     _json = get_control_file_template(dsid)
     control_str = _json['data']['template']
 
-    template_filename = write_location + dsid + '_control.ctl'
+    template_filename = os.path.join(write_location, dsid + '_control.ctl')
     if os.path.exists(template_filename):
         print(template_filename + " already exists.\nExiting")
-        exit(1)
+        sys.exit(1)
     with open(template_filename, 'w') as fh:
         fh.write(control_str)
 
     return _json
 
 def purge_request(request_idx):
-    """Write a control file for use in subset requests.
+    """Purge a request.
 
     Args:
-        ds (str): datset id. e.g. 'd083002'
-        write_location (str, Optional): Directory in which to write.
-                Defaults to working directory
+        request_idx (str): Request Index, typically a 7-digit integer.
 
     Returns:
-        None
+        dict: JSON decoded result of the query.
     """
-    url = BASE_URL + 'purge/'
-    url += request_idx
-
-    token = get_authentication()
-    ret = requests.delete(encode_url(url,token))
-
-    check_status(ret)
-    return ret.json()
+    return _api_request('purge/' + str(request_idx), method='delete')
 
 def get_selected_function(args_dict):
     """Returns correct function based on options.
@@ -570,5 +509,4 @@ def main():
     query(sys.argv[1:])
 
 if __name__ == "__main__":
-    """Calls main method"""
-    query(sys.argv[1:])
+    main()

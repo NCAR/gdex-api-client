@@ -2,3 +2,7 @@ dist
 venv
 *egg-info*
 rdams_token.txt
+gdex_token.txt
+__pycache__/
+*.pyc
+.ipynb_checkpoints

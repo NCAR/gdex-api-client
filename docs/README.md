@@ -436,7 +436,7 @@ GET https://gdex.ucar.edu/api/metadata/[dnnnnnn]
 #### Description
 
 Returns that status of a given request index.
-A request index is a six digit integer. 
+A request index is a seven digit integer. 
 
 An authentication token is needed for this for this request. See [Authentication Section](#authentication) for more details.
 
@@ -469,10 +469,10 @@ If `[RequestIndex]` is given
    {
          "status": "Completed",
          "date_ready": "2020-03-01",
-         "request_index": 410935,
+         "request_index": 4109350,
          "NCAR_contact": "rpconroy@ucar.edu",
-         "rqstid": "LASTNAME410935",
-         "request_id": "LASTNAME410935",
+         "rqstid": "LASTNAME4109350",
+         "request_id": "LASTNAME4109350",
          "date_purge": "2020-03-06",
          "date_rqst": "2020-03-01",
          "subset_info": {
@@ -496,10 +496,10 @@ Or if `[RequestIndex]` is not specified, get all requests
    {
          "status": "Completed",
          "date_ready": "2020-03-01",
-         "request_index": 410935,
+         "request_index": 4109350,
          "NCAR_contact": "rpconroy@ucar.edu",
-         "rqstid": "LASTNAME410935",
-         "request_id": "LASTNAME410935",
+         "rqstid": "LASTNAME4109350",
+         "request_id": "LASTNAME4109350",
          "date_purge": "2020-03-06",
          "date_rqst": "2020-03-01",
          "subset_info": {
@@ -509,10 +509,10 @@ Or if `[RequestIndex]` is not specified, get all requests
       {
          "status": "Completed",
          "date_ready": "2020-03-01",
-         "request_index": 410936,
+         "request_index": 4109360,
          "NCAR_contact": "rpconroy@ucar.edu",
-         "rqstid": "LASTNAME410936",
-         "request_id": "LASTNAME410936",
+         "rqstid": "LASTNAME4109360",
+         "request_id": "LASTNAME4109360",
          "date_purge": "2020-03-06",
          "date_rqst": "2020-03-01",
          "subset_info": {
@@ -552,7 +552,7 @@ GET https://gdex.ucar.edu/api/get_req_files/[RequestIndex]
         "total_size": 156,
         "web_files": [
             {
-                "web_path": "https://gdex.ucar.edu/dsrqst/LASTNAME411039/Filename.extension",
+                "web_path": "https://gdex.ucar.edu/dsrqst/LASTNAME4110390/Filename.extension",
                 "wfile": "Filename.extension",
                 "size": 156
             }
@@ -618,7 +618,7 @@ POST https://gdex.ucar.edu/api/submit
    "https_response": 200,
    "messages": [],
    "result": {
-      "request_id": "411298"
+      "request_id": "4112980"
    },
    "request_end": "2020-03-03T11:45:16.513226",
    "request_start": "2020-03-03T11:45:15.341967"
