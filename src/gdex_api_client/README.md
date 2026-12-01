@@ -96,3 +96,25 @@ compression=NN                               # Optional, use 'GZ' for gzip, 'Z' 
 targetdir=SSSS                               # Optional, request output will be created in current working directory if 'targetdir' is not set to a desired output directory.  This option is only available for NCAR HPC users.
 
 ```
+
+### Note on `level` for d633000 (ERA5)
+
+For most datasets, the `level` field from `-get_metadata` is a type code shared by many levels (e.g. `ISBL`), so `level=ISBL:200/500/850` selects three levels. 
+d633000 is unusual: each pressure level has its own numeric level ID, and every level has the same `level_description` ("pressure level"). 
+Because of this, the type-code form (`ISBL:200/500/850` or `pressure level:200/500/850`) does not subset, and the request returns all levels. Giving only the IDs (`2656/2663/2672`) fails with `Malformed "level" string`.
+
+Instead, give each level as `ID:value` (the `level` and `level_value` fields from `-get_metadata`), separated by `;`:
+
+```
+dataset=d633000
+date=199707020000/to/199707022300
+param=W
+product=Analysis
+level=2656:200;2663:500;2672:850     # 200, 500 and 850 hPa
+nlat=42
+slat=3
+wlon=58
+elon=127
+```
+
+Note that some pressure levels are listed twice in the metadata under different IDs (e.g. 200 hPa is both 2656 and 5735). If a request does not return the expected levels or dates, try the alternate IDs. Run `gdex_client.py -get_metadata d633000` to see all level IDs.
